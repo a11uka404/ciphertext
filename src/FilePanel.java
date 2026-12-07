@@ -5,13 +5,16 @@ import java.nio.file.*;
 public class FilePanel extends JPanel {
     private final JTextField input = new JTextField(), output = new JTextField(), key = new JTextField();
     private final JComboBox<Integer> bits = new JComboBox<>(new Integer[]{128,192,256});
+    private final JComboBox<String> mode = new JComboBox<>(new String[]{"CBC", "ECB", "CTR"});
     private final JLabel status = new JLabel("Ready");
     private final JButton encrypt = new JButton("Encrypt"), decrypt = new JButton("Decrypt");
     public FilePanel() {
         setLayout(new BorderLayout(8,8)); setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
         JPanel fields = new JPanel(new GridLayout(0,1,6,6));
-        fields.add(new JLabel("AES-CBC only. Keep your key to restore the file."));
+        fields.add(new JLabel("Keep your key. Decryption detects the mode automatically."));
         fields.add(pathRow("Input file", input, false)); fields.add(pathRow("Output file", output, true));
+        fields.add(new JLabel("Mode (encryption only)")); fields.add(mode);
+        fields.add(new JLabel("Educational only: ECB leaks patterns; none of these modes authenticates data."));
         fields.add(new JLabel("Key size (bits)")); fields.add(bits); fields.add(new JLabel("Key (Base64)")); fields.add(key);
         JButton generate = new JButton("Generate key"); generate.addActionListener(e -> key.setText(CryptoUtils.toBase64(KeyGenerator.generateKey((Integer)bits.getSelectedItem()/8)))); fields.add(generate);
         JPanel buttons = new JPanel(); buttons.add(encrypt); buttons.add(decrypt); fields.add(buttons);
@@ -31,11 +34,12 @@ public class FilePanel extends JPanel {
             if(in.equals(out) || (Files.exists(out) && Files.isSameFile(in,out))) throw new IllegalArgumentException("Choose a different output file");
             byte[] secret = CryptoUtils.fromBase64(key.getText().trim()); KeyGenerator.validateKey(secret);
             if(Files.exists(out) && JOptionPane.showConfirmDialog(this,"Overwrite output file?","Confirm",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION) return;
+            String selectedMode = (String) mode.getSelectedItem();
             encrypt.setEnabled(false); decrypt.setEnabled(false); status.setText("Processing...");
             new SwingWorker<String,Void>() {
                 protected String doInBackground() throws Exception {
                     FileEncryptionService service = new FileEncryptionService();
-                    if(enc) service.encryptFile(in,out,secret); else service.decryptFile(in,out,secret);
+                    if(enc) service.encryptFile(in,out,secret,selectedMode); else service.decryptFile(in,out,secret);
                     return "Saved: " + out;
                 }
                 protected void done() { try { status.setText(get()); } catch(Exception ex) { status.setText("Failed: " + ex.getCause()); } finally { encrypt.setEnabled(true); decrypt.setEnabled(true); } }
