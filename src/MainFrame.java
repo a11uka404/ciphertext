@@ -3,7 +3,7 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         super("AES Encryption Tool");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(850, 650);
+        setSize(1050, 720);
         setLocationRelativeTo(null);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Text encryption", new EncryptionPanel());
